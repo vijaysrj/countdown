@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Countdown</title>
+  <meta name="description" content="Beautiful countdowns for the days that matter." />
+  <meta name="theme-color" content="#0b0a14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Countdown" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="grain"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">countdown<span>.</span></div>
+    <button class="icon-btn" id="addBtn" aria-label="New countdown">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    </button>
+  </header>
+
+  <main id="track" class="track" aria-live="polite"></main>
+  <nav id="dots" class="pager" aria-label="Countdowns"></nav>
+
+  <!-- Create / edit sheet -->
+  <div class="scrim" id="scrim" hidden></div>
+  <form class="sheet" id="sheet" hidden autocomplete="off">
+    <div class="grabber"></div>
+    <h2 id="sheetTitle">New countdown</h2>
+
+    <label class="field">
+      <span>Counting down until…</span>
+      <input id="fTitle" required maxlength="60" placeholder="the blood test" />
+    </label>
+
+    <label class="field">
+      <span>On</span>
+      <input id="fDate" type="date" required />
+    </label>
+
+    <div class="field">
+      <span>Reminders for the journey <em>(one per line)</em></span>
+      <textarea id="fGoals" rows="3" placeholder="Cut down on sugar&#10;Go to the gym"></textarea>
+    </div>
+
+    <div class="field">
+      <span>Mood</span>
+      <div class="themes" id="fThemes" role="radiogroup"></div>
+    </div>
+
+    <div class="sheet-actions">
+      <button type="button" class="ghost danger" id="deleteBtn" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="cancelBtn">Cancel</button>
+      <button type="submit" class="primary" id="saveBtn">Start counting</button>
+    </div>
+  </form>
+
+  <!-- iOS install hint -->
+  <div class="install" id="install" hidden>
+    <p>Add to your Home Screen: tap <svg viewBox="0 0 24 24" width="16" height="16" aria-label="Share"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
+    <button class="icon-btn small" id="installClose" aria-label="Dismiss">✕</button>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
-// Countdown: everything lives in this device's localStorage.
+// Countdown: everything lives on this device (localStorage, mirrored to IndexedDB for the service worker).
+import "/idb.js";
 const STORE_KEY = "countdown.v1";
 const DAY = 86400000;
 
@@ -17,6 +18,13 @@ function load() {
 }
 function save(list) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch {}
+  self.cdStore?.set("items", list).catch(() => {});
+  updateBadge(list);
+}
+function updateBadge(list) {
+  if (!navigator.setAppBadge) return;
+  const lefts = list.map((it) => daysBetween(today(), parse(it.date))).filter((n) => n > 0);
+  (lefts.length ? navigator.setAppBadge(Math.min(...lefts)) : navigator.clearAppBadge()).catch(() => {});
 }
 let items = load();
 
@@ -250,6 +258,91 @@ document.getElementById("installClose").addEventListener("click", () => {
   try { localStorage.setItem("countdown.hint", "1"); } catch {}
 });
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+// ---------- daily notifications ----------
+const bellBtn = document.getElementById("bellBtn");
+const bellDot = bellBtn.querySelector(".bell-dot");
+const notifySheet = document.getElementById("notifySheet");
+const notifyCopy = document.getElementById("notifyCopy");
+const notifyActions = document.getElementById("notifyActions");
+const toastEl = document.getElementById("toast");
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const swReady = "serviceWorker" in navigator ? navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready) : Promise.reject();
+swReady.catch(() => {});
 
+let toastTimer;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (toastEl.hidden = true), 4200);
+}
+const b64ToBytes = (b64) => {
+  const s = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+async function currentSub() {
+  if (!pushSupported) return null;
+  try { return await (await swReady).pushManager.getSubscription(); } catch { return null; }
+}
+async function api(method, body) {
+  const r = await fetch("/api/subscribe", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Server said ${r.status}`);
+  return j;
+}
+async function turnOn() {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error("Notifications are blocked. Allow them in Settings > Notifications > Countdown.");
+  const r = await fetch("/api/vapid"); const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Couldn't reach the server.");
+  const reg = await swReady;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(j.publicKey) });
+  await api("POST", { subscription: sub.toJSON(), test: true });
+}
+async function turnOff() {
+  const sub = await currentSub();
+  if (sub) { await api("DELETE", { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+}
+async function sendTest() {
+  const sub = await currentSub();
+  if (sub) await api("POST", { subscription: sub.toJSON(), test: true });
+}
+async function refreshBell() { bellDot.hidden = !(await currentSub()); }
+
+function button(label, cls, fn) {
+  const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label;
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await fn(); } catch (err) { toast(err.message); } finally { b.disabled = false; }
+  });
+  return b;
+}
+async function openNotify() {
+  notifyActions.replaceChildren();
+  const close = () => { notifySheet.hidden = scrim.hidden = true; };
+  if (!pushSupported) {
+    notifyCopy.innerHTML = isIOS && !standalone
+      ? "On iPhone, reminders work once Countdown is on your Home Screen. Tap <b>Share</b>, then <b>Add to Home Screen</b>, and open it from there."
+      : "This browser can't receive notifications. Try Safari on iPhone (from the Home Screen) or Chrome.";
+    notifyActions.append(button("Got it", "primary", close));
+  } else if (await currentSub()) {
+    notifyCopy.innerHTML = "You're all set. Every morning, around <b>8 AM</b>, you'll get your countdown and today's reminders. Your countdowns never leave this phone: the message is written right here on the device.";
+    notifyActions.append(
+      button("Turn off", "ghost danger", async () => { await turnOff(); close(); refreshBell(); toast("Morning nudges are off."); }),
+      Object.assign(document.createElement("span"), { className: "spacer" }),
+      button("Send a test", "primary", async () => { await sendTest(); toast("Test sent. It should arrive in a few seconds."); }),
+    );
+  } else {
+    notifyCopy.innerHTML = "Get a gentle nudge every morning, around <b>8 AM</b>: how many days are left and today's reminders. Like “<b>29 days to go until the blood test</b>. Today: cut down on sugar · go to the gym”.";
+    notifyActions.append(
+      button("Not now", "ghost", async () => close()),
+      Object.assign(document.createElement("span"), { className: "spacer" }),
+      button("Turn on", "primary", async () => { await turnOn(); close(); refreshBell(); toast("Done! A test nudge is on its way."); }),
+    );
+  }
+  notifySheet.hidden = scrim.hidden = false;
+}
+bellBtn.addEventListener("click", openNotify);
+scrim.addEventListener("click", () => (notifySheet.hidden = true));
+
+save(items); // mirror to IndexedDB + refresh app badge on every launch
+refreshBell();
 render();

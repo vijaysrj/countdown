@@ -217,6 +217,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .spacer { flex: 1; }
 
+/* ---------- reminders panel + toast ---------- */
+.actions { display: flex; gap: 10px; }
+.icon-btn { position: relative; }
+.bell-dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 8px var(--glow); }
+.notify h2 { margin-bottom: 10px; }
+.notify-copy { color: var(--ink-soft); line-height: 1.55; margin: 0 0 22px; font-size: 15px; }
+.notify-copy b { color: var(--ink); font-weight: 600; }
+.toast {
+  position: fixed; z-index: 20; left: 50%; top: calc(var(--safe-top) + 74px); transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 14px;
+  background: rgba(23,21,31,.92); border: 1px solid var(--line); font-size: 14px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  animation: rise .35s both;
+}
+
 /* ---------- install hint ---------- */
 .install {
   position: fixed; z-index: 8; left: 16px; right: 16px;
